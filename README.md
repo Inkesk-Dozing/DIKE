@@ -1,20 +1,42 @@
 # DIKE: Distributed Idempotency Key Engine
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Trajectory](https://img.shields.io/badge/Trajectory-74_Issues_%7C_7_Phases-orange.svg)](docs/ROADMAP.md)
+[![License](https://img.shields.io/badge/License-See_LICENSE-blue.svg)](LICENSE)
 [![Architecture](https://img.shields.io/badge/Architecture-3--Tier_Hybrid_Idempotency-green.svg)](docs/ARCHITECTURE.md)
 [![IETF Spec](https://img.shields.io/badge/Standard-IETF_Idempotency--Key_Draft-blueviolet.svg)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
-[![Coverage](https://img.shields.io/badge/Coverage-100%25_Race--Condition_Immunity-brightgreen.svg)](tests/)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933.svg?logo=nodedotjs&logoColor=white)](package.json)
 
-> **DIKE** is an enterprise-grade, high-throughput Distributed Idempotency Key Engine, transparent reverse proxy, and service mesh filter designed to eliminate duplicate transactions, double-charges, and inconsistent mutations across distributed microservice fleets.
+**DIKE** is a high-throughput Distributed Idempotency Key Engine and transparent reverse proxy built to stop duplicate transactions, double-charges, and inconsistent mutations across microservice fleets.
+
+---
+
+## ⚡ Quickstart
+
+Requires **Node.js >= 20.0.0** (plus Redis and PostgreSQL for full L2/L3 storage).
+
+```bash
+# 1. Clone and install dependencies
+git clone https://github.com/Inkesk-Dozing/DIKE.git
+cd DIKE
+npm install
+
+# 2. Configure environment variables
+cp .env.example .env
+
+# 3. Run in development mode
+npm run dev
+
+# 4. Run tests and k6 concurrency benchmarks
+npm test
+npm run benchmark:k6
+```
 
 ---
 
 ## 📌 Executive Architecture & Highlights
 
-Most idempotency solutions force an unsustainable trade-off: in-memory Redis solutions lose state during failovers, while relational database table constraints create severe write amplification and connection pool exhaustion under load.
+Most idempotency solutions force a trade-off: in-memory Redis loses state on failovers, while relational database constraints cause write amplification and connection pool exhaustion under load.
 
-DIKE resolves this through a **Hybrid Three-Tier Storage Pipeline** combined with an **Asynchronous Connection Parking Engine** that eliminates thundering-herd retry storms:
+DIKE solves this with a **Hybrid Three-Tier Storage Pipeline** and an **Asynchronous Connection Parking Engine** that eliminates thundering-herd retry storms:
 
 ```mermaid
 flowchart TD
@@ -61,25 +83,22 @@ flowchart TD
 ```
 
 ### Key Capabilities
-- **Zero-Polling Connection Parking:** Concurrent duplicate requests are held on an async event bus and resolved instantly when the in-flight leader completes, eliminating `409 Conflict` thundering-herd loops.
-- **Streaming Incremental Hashing (BLAKE3 / SHA-256):** Computes cryptographic payload fingerprints on the fly with strict $O(1)$ memory consumption, preventing Out-Of-Memory crashes on multi-megabyte payloads.
-- **Semantic Payload Hashing & Dynamic Ignore Paths:** Strips benign nonces, timestamps, and client UUIDs to prevent false-positive `422 Payload Mismatch` errors.
-- **Three-Tier Storage Hierarchy:** Combines lock-free in-memory lookups (L1), distributed lease coordination with monotonic fencing tokens (L2), and PostgreSQL ACID durability (L3).
-- **Service Mesh & Gateway Native Filters:** Native Envoy WebAssembly (WASM) filter (Rust), Kong Gateway plugin (Lua), and Cloudflare Edge Worker support.
-- **Cryptographic Attestation Receipts:** Signs replayed responses with HMAC-SHA256 / Ed25519 backed by HashiCorp Vault or AWS KMS to prove response provenance for financial audits.
-- **Developer Management Web Console:** Interactive React/Tailwind visual dashboard featuring live key inspection, visual payload diffing, and real-time unparking telemetry.
+- **Zero-Polling Connection Parking:** Holds concurrent duplicate requests on an async event bus and resolves them as soon as the in-flight leader finishes, avoiding `409 Conflict` retry loops.
+- **Streaming Incremental Hashing (BLAKE3 / SHA-256):** Computes payload fingerprints on the fly with $O(1)$ memory overhead on large payloads.
+- **Semantic Payload Hashing & Ignore Paths:** Strips benign nonces, timestamps, and client UUIDs so harmless fields don't trigger false `422 Payload Mismatch` errors.
+- **Three-Tier Storage Hierarchy:** Pairs lock-free in-memory lookups (L1) with Redis distributed leases and monotonic fencing tokens (L2) and PostgreSQL ACID durability (L3).
+- **Service Mesh & Gateway Filters:** Includes Envoy WebAssembly (Rust), Kong Gateway (Lua), and Cloudflare Edge Worker integrations.
+- **Cryptographic Attestation Receipts:** Signs replayed responses with HMAC-SHA256 / Ed25519 via Vault or AWS KMS for financial audit provenance.
 
 ---
 
 ## 📚 Platform Engineering Documentation
 
-The technical foundation is detailed across dedicated specifications in `/docs`:
-
-1. **[Architectural Design & Technical Rationale](docs/ARCHITECTURE.md):** Deep-dive into tiered storage, connection parking, streaming hashing, WASM filters, semantic JSON diffing, and tech stack trade-offs.
-2. **[Domain Data Model & Storage Schema](docs/DATA_MODEL.md):** PostgreSQL DDL, GiST/B-tree indexing, Redis key-value lease protocols, and L1 memory buffer topologies.
-3. **[STRIDE Threat Model & Security Posture](docs/THREAT_MODEL.md):** Comprehensive vulnerability analysis, payload poisoning defenses, and lease hijacking mitigations.
-4. **[Engineering Roadmap & Milestones (74 Issues)](docs/ROADMAP.md):** 74-issue evolutionary trajectory across 7 phases, Gantt schedules, and Trunk-based Git branching strategy.
-5. **[Phase-Bifurcated Issue Specifications](docs/.issues/):**
+1. **[Architectural Design & Technical Rationale](docs/ARCHITECTURE.md):** Tiered storage, connection parking, streaming hashing, WASM filters, and stack trade-offs.
+2. **[Domain Data Model & Storage Schema](docs/DATA_MODEL.md):** PostgreSQL DDL, GiST/B-tree indexing, Redis lease protocols, and L1 buffer topologies.
+3. **[STRIDE Threat Model & Security Posture](docs/THREAT_MODEL.md):** Payload poisoning defenses and lease hijacking mitigations.
+4. **[Engineering Roadmap & Milestones](docs/ROADMAP.md):** 74-issue trajectory across 7 phases.
+5. **[Phase Issue Specifications](docs/.issues/):**
    - [Phase 1: Foundation & Core Engine (`#01` to `#11`)](docs/.issues/01-phase-1-foundation-and-core-engine.md)
    - [Phase 2: Concurrency & Connection Parking (`#12` to `#23`)](docs/.issues/02-phase-2-concurrency-and-parking.md)
    - [Phase 3: Proxy & Attestation Receipts (`#24` to `#34`)](docs/.issues/03-phase-3-proxy-and-attestation.md)
@@ -87,63 +106,29 @@ The technical foundation is detailed across dedicated specifications in `/docs`:
    - [Phase 5: Developer Console & Audit UI (`#44` to `#55`)](docs/.issues/05-phase-5-developer-console-and-audit-ui.md)
    - [Phase 6: Advanced Security & Multi-Region (`#56` to `#65`)](docs/.issues/06-phase-6-advanced-security-and-multi-region.md)
    - [Phase 7: Polyglot SDKs & K8s Operator (`#66` to `#74`)](docs/.issues/07-phase-7-polyglot-sdks-and-k8s-operator.md)
-6. **[Issue Label Taxonomy & Governance](docs/.issues/labels.md):** Multidimensional label schema with hex colors and definitions.
+6. **[Issue Label Taxonomy & Governance](docs/.issues/labels.md)**
 
 ---
 
-## 🚀 Engineering Roadmap Overview (74 Issues across 7 Phases)
+## 🛠️ Technology Stack
 
-```mermaid
-gantt
-    title DIKE Platform Evolution Roadmap (74-Issue Trajectory)
-    dateFormat  YYYY-MM
-    section Phase 1: Foundation
-    Core FSM, Streaming BLAKE3 & Postgres    :active, p1_1, 2026-10, 2026-11
-    Fastify Server & IETF Header Parser     :active, p1_2, 2026-11, 2026-12
-    Milestone 1 Completion (Issues 01-11)    :milestone, m1, 2026-12, 0d
-    section Phase 2: Distributed Concurrency
-    Redis Lua Leases & Fencing Tokens       :p2_1, 2026-12, 2027-01
-    Async Connection Parking & Race Suite   :p2_2, 2027-01, 2027-02
-    Milestone 2 Completion (Issues 12-23)   :milestone, m2, 2027-02, 0d
-    section Phase 3: Proxy & Attestation
-    Duplex Stream Reverse Proxy Pipeline    :p3_1, 2027-02, 2027-03
-    HMAC/Ed25519 Receipts & OpenTelemetry   :p3_2, 2027-03, 2027-04
-    Milestone 3 Completion (Issues 24-34)   :milestone, m3, 2027-04, 0d
-    section Phase 4: Gateway Ecosystem
-    Envoy WASM Filter & Kong Lua Plugin     :p4_1, 2027-04, 2027-05
-    Cloudflare Edge Worker & Ingress Policy :p4_2, 2027-05, 2027-06
-    Milestone 4 Completion (Issues 35-43)   :milestone, m4, 2027-06, 0d
-    section Phase 5: Developer Console UI
-    React / Tailwind Audit Web Dashboard    :p5_1, 2027-06, 2027-07
-    Live Telemetry, Key Invalidation & Diff :p5_2, 2027-07, 2027-08
-    Milestone 5 Completion (Issues 44-55)   :milestone, m5, 2027-08, 0d
-    section Phase 6: Security & Multi-Region
-    Semantic Diffing & PCI-DSS PAN Masking  :p6_1, 2027-08, 2027-09
-    HashiCorp Vault KMS & Multi-Region Sync :p6_2, 2027-09, 2027-10
-    Milestone 6 Completion (Issues 56-65)   :milestone, m6, 2027-10, 0d
-    section Phase 7: SDKs & K8s Operator
-    Python, Spring Boot, Go & Rust SDKs     :p7_1, 2027-10, 2027-11
-    Kubernetes Sidecar Operator & V1.0 GA   :p7_2, 2027-11, 2027-12
-    Milestone 7 Completion (Issues 66-74)   :milestone, m7, 2027-12, 0d
-```
-
----
-
-## 🛠️ Technology Stack & Selection Rationale
-
-| Layer | Technology | Primary Rationale |
+| Layer | Technology | Role |
 | :--- | :--- | :--- |
-| **Control Plane Runtime** | Node.js 24 LTS & TypeScript 5+ | High I/O event-loop concurrency, native streaming pipelines, type safety |
-| **HTTP Framework** | Fastify v5 | High-throughput JSON routing, schema compilation via TypeBox |
-| **Service Mesh / WASM** | Rust (`proxy-wasm`) | Zero-cost abstractions, compiles directly to Envoy WebAssembly bytecode |
-| **Durability Store** | PostgreSQL 16+ | ACID transactions, row-level locks, jsonb storage for responses |
-| **Coordination Store** | Redis 7+ / Dragonfly | Microsecond lease acquisition, Pub/Sub for connection unparking |
-| **Hashing Engine** | BLAKE3 / Streaming SHA-256 | High-speed cryptographic digest calculation with $O(1)$ memory usage |
-| **Developer Console** | React 19 + Tailwind CSS + Vite | Modular web dashboard for live transaction inspection and telemetry |
-| **Test & Benchmarking** | Vitest + k6 + Toxiproxy | Concurrency verification, 1,000+ RPS stress tests, network partition simulation |
+| **Control Plane** | Node.js 24 LTS & TypeScript 5+ | Async I/O event loop, native streams, strict typing |
+| **HTTP Framework** | Fastify v5 | Low-overhead routing and TypeBox schema validation |
+| **Service Mesh / WASM** | Rust (`proxy-wasm`) | Compiles directly to Envoy WebAssembly bytecode |
+| **Durability Store** | PostgreSQL 16+ | ACID transactions, row-level locks, `jsonb` storage |
+| **Coordination Store** | Redis 7+ / Dragonfly | Microsecond lease acquisition and Pub/Sub unparking |
+| **Hashing Engine** | BLAKE3 / Streaming SHA-256 | Cryptographic digests with $O(1)$ memory usage |
+| **Test & Benchmarking** | Vitest + k6 + Toxiproxy | Concurrency verification and network partition testing |
 
 ---
 
-## ⚖️ License & Governance
+## 🤝 Contributing & License
 
-DIKE is published under the **Apache 2.0 License**. See [LICENSE](LICENSE) for details.
+Check out [CONTRIBUTING.md](CONTRIBUTING.md) and the open [roadmap issues](https://github.com/Inkesk-Dozing/DIKE/issues) if you'd like to help build out Phase 3–7.  
+See [LICENSE](LICENSE) for license terms.
+
+---
+
+<sub>Built by <a href="https://github.com/Inkesk-Dozing">@Inkesk-Dozing</a>. If you work on distributed systems or dev tools, you might also like <a href="https://github.com/Inkesk-Dozing/DOSS">DOSS</a> (distributed object storage) and <a href="https://github.com/Inkesk-Dozing/entab-D">entab-D</a>.</sub>
