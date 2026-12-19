@@ -26,7 +26,7 @@
     "reverse-proxy"
   ],
   "author": "Kushagra Bhardwaj <@kush05bhardwaj>, Mrinal Prakash <@mrinalprakashfsd>",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "private": true,
   "engines": {
     "node": ">=20.0.0"
