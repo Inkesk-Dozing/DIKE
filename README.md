@@ -1,6 +1,6 @@
 # DIKE: Distributed Idempotency Key Engine
 
-[![License](https://img.shields.io/badge/License-See_LICENSE-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Architecture](https://img.shields.io/badge/Architecture-3--Tier_Hybrid_Idempotency-green.svg)](docs/ARCHITECTURE.md)
 [![IETF Spec](https://img.shields.io/badge/Standard-IETF_Idempotency--Key_Draft-blueviolet.svg)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933.svg?logo=nodedotjs&logoColor=white)](package.json)
